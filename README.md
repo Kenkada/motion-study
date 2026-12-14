@@ -13,7 +13,7 @@ Marey's and Muybridge's chronophotography and figure-drawing motion studies.
 
 **Live web app:** https://kenkada.github.io/motion-study/
 
-**Depth Study (new, in the browser):** https://kenkada.github.io/motion-study/depth/ — one person's relative depth from a single camera every few frames (Depth Anything V2 Small + MediaPipe, both Apache 2.0): depth grid, black-area grid, both side by side, all depths overlaid at a chosen opacity, and a timeline of how much the figure changes. Nothing to install; the video is not uploaded.
+**Depth Study (in the browser):** https://kenkada.github.io/motion-study/depth/ — the Figure Sketch engine (pre-final 2) running on the visitor's own computer: the same models (YOLOX, RTMW, SAM 2.1, Depth Anything V2 Small, all Apache 2.0) and the same steps, so the drawings match the desktop version (checked frame by frame on a test video: identical frames, people, windows and grid layout; most masks pixel-identical, the rest differ by graphics-card rounding). Outputs: black-area, depth, depth + black-area, outline and area grids, all depths overlaid at a chosen opacity, every frame's drawings, and a timeline of how much the figure changes. Needs Chrome or Edge with WebGPU; the models (about 770 MB) download once and are cached. Nothing to install; the video is not uploaded.
 
 ---
 

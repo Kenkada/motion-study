@@ -19,3 +19,6 @@ dist/
 versions/
 backup_*/
 Ledger/
+
+# Depth Study models: served from the release models-v1, never committed
+motion_study/static/depth/models/

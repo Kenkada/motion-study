@@ -1,4 +1,5 @@
 # Publishes the Motion Study web app (motion_study/static) to GitHub Pages.
+# Author: Pranjal Singh Sesodia
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
 name: Deploy Motion Study to GitHub Pages
 
@@ -26,6 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # the Depth Study models (about 770 MB, in pieces under 100 MB) are kept as files of the
+      # release "models-v1", not in git, and added to the site here
+      - name: Depth Study models
+        run: gh release download models-v1 --repo "$GITHUB_REPOSITORY" --dir motion_study/static/depth/models
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: motion_study/static

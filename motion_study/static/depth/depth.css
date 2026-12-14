@@ -23,3 +23,13 @@
 .how { margin: 8px 0 12px; }
 .how p { margin: 0; }
 @media (max-width: 900px) { .live { grid-template-columns: 1fr; } }
+.facts { margin: 12px 0 0; display: grid; gap: 4px; }
+.facts p { margin: 0; }
+.note { background: #fff4d6; color: #5a4300; border-radius: 6px; padding: 8px 10px; font-size: 13.5px; }
+#pp-canvas { display: block; width: 100%; height: auto; }
+.people-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.people-grid .person { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 8px; border: 2px solid transparent; background: var(--card, #fff); cursor: pointer; }
+.people-grid .person canvas { height: 110px; width: auto; border-radius: 4px; background: #000; }
+.people-grid .person span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.people-grid .person.sel { border-color: #ffd400; background: #fff9d9; }
+.select-layout .stage { background: #000; }
