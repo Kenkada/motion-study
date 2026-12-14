@@ -14,6 +14,7 @@ COPY figure_service/requirements.txt figure_service/requirements.txt
 RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir -r figure_service/requirements.txt \
  && pip install --no-cache-dir --no-deps rtmlib \
+ && pip install --no-cache-dir setuptools wheel \
  && pip install --no-cache-dir --no-build-isolation "git+https://github.com/facebookresearch/sam2.git"
 
 COPY figure_service/fetch_models.py figure_service/fetch_models.py

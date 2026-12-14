@@ -53,6 +53,18 @@ bash start_linux.sh
 
 Then open http://localhost:8800.
 
+**Let other computers on your network use it.** Start it with `--host 0.0.0.0` instead of the start script:
+
+```
+.venv\Scripts\python.exe figure_service\app.py --host 0.0.0.0 --port 8800
+```
+
+Then others open `http://<this computer's IP address>:8800` (find the address with `ipconfig`). Allow Python through Windows Firewall when Windows asks, on private networks only. To require a password, set `FS_ACCESS_TOKEN` before starting (`$env:FS_ACCESS_TOKEN = "your-password"` in PowerShell) and share the link as `http://<address>:8800/?token=your-password`.
+
+## Option C: Hugging Face Space (free, CPU)
+
+`python packaging/build_space.py USER/SPACE` builds a Docker Space in `dist/hf-space` and uploads it (sign in first with `hf auth login`). Hugging Face builds it and downloads the models itself. The free Space has 2 CPUs, so a 30-second video takes about 10 to 20 minutes; it sleeps when unused and wakes on the next visit. To keep it private, add a secret `FS_ACCESS_TOKEN` in the Space settings and share the link as `https://USER-SPACE.hf.space/?token=<it>`.
+
 ## Using it
 
 1. Upload a video. One fixed camera works best.
