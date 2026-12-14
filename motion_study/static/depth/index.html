@@ -13,7 +13,7 @@
 <header class="top">
   <div>
     <h1>Depth Study</h1>
-    <p class="sub">One person's exact silhouette and relative depth every few frames: black-area, depth and side-by-side grids, all depths overlaid, and how much the figure changes over time.</p>
+    <p class="sub">One person's exact silhouette and relative depth every few frames: black-area, depth and side-by-side grids, all outlines overlaid, GIFs of the overlaps building up, and how much the figure changes over time.</p>
   </div>
   <nav class="steps" aria-label="Progress">
     <span data-step="open" class="on">1 Open</span>
@@ -87,19 +87,24 @@
       <button data-k="depth" class="sel">Depth grid</button>
       <button data-k="silhouette">Black area grid</button>
       <button data-k="pair">Depth + black area grid</button>
-      <button data-k="overlay">All depths overlaid</button>
       <button data-k="line">Outline grid</button>
       <button data-k="cloud">Area covered grid</button>
+      <button data-k="overlay">All outlines overlaid</button>
+      <button data-k="gif-depth">Depth overlap (GIF)</button>
+      <button data-k="gif-line">Outline overlap (GIF)</button>
+      <button data-k="gif-silhouette">Black area overlap (GIF)</button>
     </div>
     <div class="out-bar">
       <label id="opacity-wrap" class="inline" hidden>Opacity of each image <select id="opacity"></select></label>
       <button id="dl-this" class="primary">Download this (PNG)</button>
       <button id="dl-frames">Every frame's drawings (ZIP)</button>
       <button id="dl-csv">Timeline (CSV)</button>
+      <button id="dl-graph">Timeline graph (PNG)</button>
       <button id="dl-all">Everything (ZIP)</button>
       <button id="again" class="ghost">Choose another person or video</button>
     </div>
-    <div class="out-stage big"><canvas id="out-canvas"></canvas></div>
+    <p id="out-note" class="muted small" aria-live="polite"></p>
+    <div class="out-stage big"><canvas id="out-canvas"></canvas><img id="out-gif" alt="The overlap building up, one drawing after another" hidden></div>
   </section>
 
   <section id="s-time" class="card" hidden>
