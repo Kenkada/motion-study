@@ -1,0 +1,14 @@
+# Author: Pranjal Singh Sesodia
+# docker compose -f figure_service/docker-compose.yml up -d --build   (run from the folder above)
+services:
+  figure-sketch:
+    build: { context: .., dockerfile: figure_service/Dockerfile }
+    image: figure-sketch
+    restart: unless-stopped
+    ports: ["127.0.0.1:8800:8800"]   # put a web server with HTTPS in front (see DEPLOY.md)
+    volumes: ["fs-data:/data"]
+    environment:
+      FS_ACCESS_TOKEN: ${FS_ACCESS_TOKEN:-}
+      FS_RETENTION_HOURS: "72"
+volumes:
+  fs-data:

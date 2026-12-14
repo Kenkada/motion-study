@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Pranjal Singh Sesodia">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure Sketch: body outlines for time and motion study</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Figure Sketch</h1>
+  <p>Exact body silhouettes and outlines of one person, every few frames, for time and motion study.</p>
+</header>
+
+<main>
+  <!-- 1 upload -->
+  <section id="s-upload" class="step">
+    <h2><span>1</span>Upload a video</h2>
+    <label id="drop" class="drop" tabindex="0">
+      <input id="file" type="file" accept="video/*" hidden>
+      <strong>Drop a video here</strong> or click to choose
+      <small>MP4, MOV, AVI, MKV or WebM. One fixed camera works best.</small>
+    </label>
+    <div id="up-bar" class="bar" hidden><div></div></div>
+    <p id="up-msg" class="msg" role="status"></p>
+  </section>
+
+  <!-- 2 status -->
+  <section id="s-status" class="step" hidden>
+    <h2><span>2</span><em id="st-title">Working</em></h2>
+    <div class="bar"><div id="st-bar"></div></div>
+    <p id="st-msg" class="msg" role="status"></p>
+    <div class="actions" style="margin:12px 0 0">
+      <button type="button" id="stop">Stop</button>
+      <button type="button" id="restart" class="primary" hidden>Find people again</button>
+    </div>
+  </section>
+
+  <!-- 3 subject -->
+  <section id="s-people" class="step" hidden>
+    <h2><span>3</span>Choose the person to follow</h2>
+    <p class="hint">Click the person below. If they are not listed, find them in the video further down and click on them.</p>
+    <div id="people" class="people"></div>
+    <details id="by-frame">
+      <summary>Choose by clicking in the video</summary>
+      <div class="scrub"><input id="frame-n" type="range" min="0" value="0" aria-label="Frame"><output id="frame-t"></output></div>
+      <div class="framebox"><img id="frame-img" alt="Video frame with numbered people"><div id="frame-boxes"></div></div>
+    </details>
+  </section>
+
+  <!-- 4 options -->
+  <section id="s-options" class="step" hidden>
+    <h2><span>4</span>Options</h2>
+    <p id="chosen" class="hint"></p>
+    <div class="opts">
+      <label>Draw every
+        <select id="every"><option>10</option><option selected>20</option><option>30</option><option>40</option><option>60</option><option>90</option></select>
+        frames <small id="every-s"></small></label>
+      <label>Skip frames that changed less than
+        <input id="change" type="number" min="0" max="100" step="1" value="0"> % <small>(0 = keep all)</small></label>
+      <label class="chk"><input id="upper" type="checkbox"> Upper body only</label>
+      <label class="chk"><input id="dark" type="checkbox"> White on black</label>
+    </div>
+    <button id="go" class="primary" type="button">Make the drawings</button>
+    <p id="run-msg" class="msg" role="status"></p>
+  </section>
+
+  <!-- 5 results -->
+  <section id="s-results" class="step" hidden>
+    <h2><span>5</span>Results</h2>
+    <div class="actions">
+      <div class="seg" role="tablist" aria-label="Drawing style">
+        <button type="button" data-k="silhouette" aria-pressed="true">Silhouette</button>
+        <button type="button" data-k="line" aria-pressed="false">Outline</button>
+        <button type="button" data-k="cloud" aria-pressed="false">Area covered</button>
+        <button type="button" data-k="charcoal" aria-pressed="false">Charcoal</button>
+        <button type="button" data-k="depth" aria-pressed="false">Depth</button>
+        <button type="button" data-k="pair" aria-pressed="false">Silhouette + depth</button>
+      </div>
+      <button id="again" type="button">Change options</button>
+      <button id="del" type="button" class="quiet">Delete my video and results</button>
+    </div>
+    <div class="downloads" aria-label="Downloads">
+      <h3>Download <small id="dl-style"></small></h3>
+      <div class="actions">
+        <a id="dl-grid" class="primary btn" href="#" download>Grid of all drawings (PNG)</a>
+        <a id="dl-each" class="btn" href="#" download>Each drawing (ZIP of PNGs)</a>
+        <a id="zip" class="btn" href="#" download>Everything (ZIP)</a>
+      </div>
+      <div class="actions" id="dl-overlap"></div>
+    </div>
+    <div id="shots"></div>
+  </section>
+</main>
+
+<footer class="foot">Videos and results are deleted automatically after a few days. Nothing is shared.<br>Made by Pranjal Singh Sesodia.</footer>
+<script src="app.js"></script>
+</body>
+</html>

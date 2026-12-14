@@ -1,11 +1,14 @@
 # Motion sketch & Motion Study
 
+Author: Pranjal Singh Sesodia
+
 Two tools for drawing the movement of people in video as hand-drawn outlines, in the spirit of
 Marey's and Muybridge's chronophotography and figure-drawing motion studies.
 
 | Tool | What it is |
 |---|---|
 | [`motion_study/`](motion_study/) | **Web app for time–motion study of one person.** Sketch and skeleton grids and overlaps, hands with fingers, limb contours for sitting posture, joint angles, timeline, CSV/SVG/PNG export. Runs fully in the browser (free MediaPipe models) and is published on GitHub Pages; an optional local Python server adds YOLOv8 silhouettes. See [motion_study/README.md](motion_study/README.md). |
+| [`figure_sketch.py`](packaging/README.md) + [`figure_service/`](figure_service/DEPLOY.md) | **Figure Sketch web service for time–motion study of one person.** Upload a video, pick the person; it draws exact silhouettes, clean outlines, area covered and charcoal sketches every few frames, plus the person's relative depth from a single camera (Depth Anything V2 Small) next to each silhouette. Grids and overlap sheets, ZIP downloads. CPU only; YOLOX + RTMW pose + SAM 2.1, all Apache 2.0. Docker or one-click Windows/Linux install: see [packaging/README.md](packaging/README.md). |
 | `motion_sketch.py` | Command-line tool: red-pen outline trails of every person over the original video (YOLOv8-seg + ByteTrack). Documented below. |
 
 **Live web app:** https://kenkada.github.io/motion-study/
