@@ -422,7 +422,7 @@ export async function analyse(src, { start, end, step, box, quality = 'full', ma
       lastArea = lastArea ? 0.7 * lastArea + 0.3 * r.area : r.area;
     } else lost++;
     n++;
-    onFrame(rec, n, n / ((performance.now() - t0) / 1000));
+    await onFrame(rec, n, n / ((performance.now() - t0) / 1000)); // may be async (depth page)
     if (n % 2 === 0) await new Promise((res) => setTimeout(res, 0)); // let the page repaint
   }
 }

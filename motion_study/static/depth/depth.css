@@ -1,0 +1,25 @@
+/* Author: Pranjal Singh Sesodia */
+#pick-canvas { display: block; width: 100%; height: auto; cursor: pointer; }
+.people button.sel { background: var(--accent); color: var(--accent-ink); }
+.live { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 14px; align-items: start; }
+.stage { margin: 0; background: #000; border-radius: 8px; overflow: hidden; position: relative; }
+.stage canvas { display: block; width: 100%; height: auto; }
+.stage figcaption { position: absolute; left: 10px; top: 10px; }
+.phase { background: rgba(0,0,0,.72); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
+.phase:empty { display: none; }
+.live-side h3 { margin-top: 0; }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; max-height: 62vh; overflow: auto; }
+.strip figure { margin: 0; animation: pop .35s ease-out; }
+.strip canvas { width: 100%; height: auto; display: block; border-radius: 4px; background: #000; }
+.strip figcaption { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.out-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.out-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.inline[hidden] { display: none; }
+.inline { display: flex; gap: 6px; align-items: center; font-size: 13.5px; }
+.out-stage.big { cursor: default; border-radius: 8px; }
+.out-stage.big canvas { max-height: 80vh; }
+.chart-wrap.tl { height: 200px; margin-bottom: 10px; }
+.how { margin: 8px 0 12px; }
+.how p { margin: 0; }
+@media (max-width: 900px) { .live { grid-template-columns: 1fr; } }

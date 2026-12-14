@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Pranjal Singh Sesodia">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depth Study: one person's relative depth from video</title>
+<meta name="description" content="Relative depth of one person from a single camera, every few frames, for time and motion study. Runs in the browser; the video is not uploaded.">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="depth.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Depth Study</h1>
+    <p class="sub">One person's relative depth from a single camera, every few frames: depth and area-covered grids, all depths overlaid, and how much the figure changes over time.</p>
+  </div>
+  <nav class="steps" aria-label="Progress">
+    <span data-step="open" class="on">1 Open</span>
+    <span data-step="pick">2 Choose person</span>
+    <span data-step="run">3 Working</span>
+    <span data-step="done">4 Results</span>
+  </nav>
+</header>
+
+<main>
+  <section id="s-open" class="card">
+    <h2>1 · Open a video</h2>
+    <label id="drop" class="drop" tabindex="0">
+      <input id="file" type="file" accept="video/*" hidden>
+      <strong>Drop a video here, or click to choose</strong>
+      <span>MP4, MOV or WebM. One fixed camera works best. Everything runs in this browser
+        (MediaPipe for the person, Depth Anything V2 Small for depth): the video is not uploaded anywhere.
+        The first run downloads the models (about 60 MB); after that they are cached.</span>
+    </label>
+    <p id="open-err" class="error" role="alert"></p>
+  </section>
+
+  <section id="s-pick" class="card" hidden>
+    <h2>2 · Choose the person</h2>
+    <div class="select-layout">
+      <div>
+        <div class="preview-wrap">
+          <canvas id="pick-canvas"></canvas>
+          <div id="pick-msg" class="overlay-msg"></div>
+        </div>
+        <label class="row">Frame to choose on <output id="pick-t"></output>
+          <input id="pick-frame" type="range" min="0" value="0" step="1"></label>
+      </div>
+      <div class="select-form">
+        <p class="hint">Click the person to follow. The study runs from this frame to the end of the video.</p>
+        <div id="people" class="people"></div>
+        <label class="row big">Draw every <input id="every" type="number" min="1" max="300" value="20"> frames
+          <output id="every-s"></output></label>
+        <label class="check"><input id="animate" type="checkbox" checked> Show each step as it is made (slower)</label>
+        <p id="estimate" class="estimate"></p>
+        <button id="start" class="primary wide" disabled>Start</button>
+        <p id="pick-err" class="error" role="alert"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-run" class="card" hidden>
+    <div class="run-bar">
+      <div class="run-info"><strong id="run-title">Working…</strong><span id="run-sub" class="muted small"></span></div>
+      <div class="progress"><div id="run-bar"></div><span id="run-pct"></span></div>
+      <button id="stop">Stop</button>
+    </div>
+    <div class="live">
+      <figure class="stage">
+        <canvas id="live-canvas"></canvas>
+        <figcaption><span id="phase" class="phase"></span></figcaption>
+      </figure>
+      <div class="live-side">
+        <h3>Extracted so far</h3>
+        <div id="strip" class="strip" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-done" class="card" hidden>
+    <h2>Results</h2>
+    <div class="out-pick" role="tablist" aria-label="Output">
+      <button data-k="depth" class="sel">Depth grid</button>
+      <button data-k="silhouette">Black area grid</button>
+      <button data-k="pair">Depth + black area grid</button>
+      <button data-k="overlay">All depths overlaid</button>
+    </div>
+    <div class="out-bar">
+      <label id="opacity-wrap" class="inline" hidden>Opacity of each image <select id="opacity"></select></label>
+      <button id="dl-this" class="primary">Download this (PNG)</button>
+      <button id="dl-frames">Every frame: depth, black area, both (ZIP)</button>
+      <button id="dl-csv">Timeline (CSV)</button>
+      <button id="dl-all">Everything (ZIP)</button>
+      <button id="again" class="ghost">Choose another person or video</button>
+    </div>
+    <div class="out-stage big"><canvas id="out-canvas"></canvas></div>
+  </section>
+
+  <section id="s-time" class="card" hidden>
+    <div class="card-head"><h3>Timeline</h3>
+      <span class="muted small">Each bar is one drawn frame: its width is how long that frame stands for, its height how much of the figure changed since the previous drawn frame.</span></div>
+    <div class="chart-wrap tl"><canvas id="tl"></canvas><div id="tl-tip" class="tip" hidden></div></div>
+    <details class="how">
+      <summary>How the change is measured</summary>
+      <p class="small">Comparing only the area (frame i minus frame i−1) misses real movement: an arm swinging from
+        left to right keeps the same area and would show 0 %. Here the two figures are compared pixel by pixel:
+        a pixel counts as changed when the person covers it in only one of the two frames (gained or lost), or covers it in
+        both but its depth moved towards or away from the camera. Changes within a couple of pixels of the other frame's outline are left out: they are the outline wobbling, not movement. <strong>Change %</strong> = changed pixels ÷ pixels
+        covered in either frame. The plain area change is listed too.</p>
+    </details>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Frame</th><th>Time (s)</th><th>Duration (s)</th><th>Area (% of picture)</th>
+        <th>Change %</th><th>Gained %</th><th>Lost %</th><th>Depth moved %</th><th>Area change %</th></tr></thead>
+      <tbody id="tl-body"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Made by Pranjal Singh Sesodia. Models: MediaPipe (Google, Apache 2.0) and Depth Anything V2 Small (Apache 2.0), run in your browser.</p>
+  <p><a href="../">Motion Study: sketch and skeleton grids</a></p>
+</footer>
+<script type="module" src="depth.js"></script>
+</body>
+</html>

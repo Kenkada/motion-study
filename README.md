@@ -13,6 +13,8 @@ Marey's and Muybridge's chronophotography and figure-drawing motion studies.
 
 **Live web app:** https://kenkada.github.io/motion-study/
 
+**Depth Study (new, in the browser):** https://kenkada.github.io/motion-study/depth/ — one person's relative depth from a single camera every few frames (Depth Anything V2 Small + MediaPipe, both Apache 2.0): depth grid, black-area grid, both side by side, all depths overlaid at a chosen opacity, and a timeline of how much the figure changes. Nothing to install; the video is not uploaded.
+
 ---
 
 # motion-sketch
