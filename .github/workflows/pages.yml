@@ -36,5 +36,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: motion_study/static
+      # the upload is large (about 710 MB) and GitHub takes a few seconds to list it; without this
+      # pause the deploy step can look for it too early and fail with "No artifacts named github-pages"
+      - name: Wait for the upload to be listed
+        run: sleep 30
       - id: deployment
         uses: actions/deploy-pages@v4
