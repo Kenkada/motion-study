@@ -309,6 +309,7 @@ async function showOut() {
   const view = st.view, kind = GIF[view], tok = ++st.tok;
   document.querySelectorAll('.out-pick button').forEach((b) => b.classList.toggle('sel', b.dataset.k === view));
   $('#opacity-wrap').hidden = !(view === 'overlay' || kind);
+  $('#dl-this').textContent = `Download this (${kind ? 'GIF' : 'PNG'})`;
   $('#out-canvas').hidden = !!kind; $('#out-gif').hidden = !kind; note('');
   try {
     if (kind) {
