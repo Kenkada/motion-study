@@ -26,7 +26,14 @@ function step(name) {
   }
   $('#s-time').hidden = !(name === 'run' || name === 'done');
 }
-if (!hasGPU()) { $('#gpu-note').hidden = false; $('#gpu-note').textContent = 'This browser has no WebGPU: the models will run on the processor, which is many times slower. Chrome or Edge on a computer with a graphics card is recommended.'; }
+// phones and tablets: the models are too heavy for them, so say so before anything is downloaded
+const PHONE = !!navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (PHONE) {
+  const p = Object.assign(document.createElement('p'), { id: 'phone-note', className: 'note', role: 'note' });
+  p.append(Object.assign(document.createElement('strong'), { textContent: 'Please open this page on a laptop. ' }),
+    'It needs Chrome or Edge on a computer with a graphics card, and downloads about 770 MB on the first visit, so it is not expected to work on a phone or tablet. You can film on your phone and move the video to the laptop.');
+  $('#drop').before(p);
+} else if (!hasGPU()) { $('#gpu-note').hidden = false; $('#gpu-note').textContent = 'This browser has no WebGPU: the models will run on the processor, which is many times slower. Chrome or Edge on a computer with a graphics card is recommended.'; }
 
 // ------------------------------------------------------------------ model downloads with progress
 const MB = (b) => Math.round(b / 1e6);
