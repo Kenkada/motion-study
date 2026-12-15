@@ -172,29 +172,73 @@ function rotateBgr(src, W, H, angle) {
 }
 
 async function framePlanes(frame) {
-  const fmt = frame.format, buf = new Uint8Array(frame.allocationSize()), lay = await frame.copyTo(buf);
+  const fmt = frame.format;
+  // frames that stay on the graphics card (format null: 10-bit HEVC and others) and formats other
+  // than 8-bit 4:2:0 have no planes to read here; they go through the approximate path
+  if (fmt !== 'NV12' && fmt !== 'I420' && fmt !== 'I420A') return null;
+  const buf = new Uint8Array(frame.allocationSize()), lay = await frame.copyTo(buf);
   const W = frame.visibleRect ? frame.visibleRect.width : frame.displayWidth, H = frame.visibleRect ? frame.visibleRect.height : frame.displayHeight;
   if (fmt === 'NV12') return { W, H, pl: { y: buf.subarray(lay[0].offset), ys: lay[0].stride, uv: buf.subarray(lay[1].offset), us: lay[1].stride, nv12: true } };
   if (fmt === 'I420' || fmt === 'I420A') return { W, H, pl: { y: buf.subarray(lay[0].offset), ys: lay[0].stride, u: buf.subarray(lay[1].offset), v: buf.subarray(lay[2].offset), us: lay[1].stride } };
-  return null; // 10-bit, 4:4:4 ... handled by the approximate path
+  return { W, H, pl: { y: buf.subarray(lay[0].offset), ys: lay[0].stride, u: buf.subarray(lay[1].offset), v: buf.subarray(lay[2].offset), us: lay[1].stride } };
 }
+let copyRgba = true; // VideoFrame.copyTo can convert to RGBA itself (recent Chrome); else draw on a canvas
+let pad = null;
 async function frameBgrApprox(frame, W, H) {
-  const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(frame, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H * 3);
+  let d = null; const r = frame.visibleRect;
+  if (copyRgba && r && r.width === W && r.height === H) {
+    try {
+      const o = { format: 'RGBA', colorSpace: 'srgb' }, size = frame.allocationSize(o);
+      if (size !== W * H * 4) throw new Error('unexpected size');
+      d = new Uint8Array(size); await frame.copyTo(d, o);
+    } catch { copyRgba = false; d = null; }
+  }
+  if (!d) {
+    if (!pad || pad.canvas.width !== W || pad.canvas.height !== H) pad = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
+    pad.drawImage(frame, 0, 0, W, H); d = pad.getImageData(0, 0, W, H).data;
+  }
+  const o = new Uint8Array(W * H * 3);
   for (let p = 0, q = 0; p < d.length; p += 4) { o[q++] = d[p + 2]; o[q++] = d[p + 1]; o[q++] = d[p]; }
   return o;
 }
 
+// The desktop version ignores a video's colour tags and always converts with the BT.601 matrix.
+// For frames the browser has to convert itself, the tags inside the decoder settings (the SPS's
+// colour_primaries, transfer_characteristics, matrix_coeffs) are set to BT.709, sRGB, BT.601: the
+// browser then applies that same matrix and nothing else (no HDR tone mapping). Returns null if
+// the settings hold no tags. The bits looked for: signal type present, format "unspecified",
+// any range, colour description present, then three bytes with valid values.
+const PRIM = new Set([1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22]), XFER = new Set([1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]), MAT = new Set([1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+function neutralTags(desc) {
+  const bit = (p) => (desc[p >> 3] >> (7 - (p & 7))) & 1, byte = (p) => { let v = 0; for (let k = 0; k < 8; k++) v = (v << 1) | bit(p + k); return v; };
+  const hits = [];
+  for (let p = 8 * 8; p + 30 <= desc.length * 8; p++) {
+    if (bit(p) && bit(p + 1) && !bit(p + 2) && bit(p + 3) && bit(p + 5) && PRIM.has(byte(p + 6)) && XFER.has(byte(p + 14)) && MAT.has(byte(p + 22))) hits.push(p + 6);
+  }
+  if (hits.length !== 1) return null; // none, or not certain which: leave the settings alone
+  const out = desc.slice();
+  [1, 13, 6].forEach((v, k) => { for (let j = 0; j < 8; j++) { const p = hits[0] + k * 8 + j, m = 1 << (7 - (p & 7)); if ((v >> (7 - j)) & 1) out[p >> 3] |= m; else out[p >> 3] &= ~m; } });
+  return out;
+}
+
 // ---------------------------------------------------------------- the video
+const APPROX = 'this video\'s colours are converted by the browser';
 export class Video {
   static async open(file) {
     const v = new Video(); v.file = file; v.name = file.name; v.exact = true; v.notes = [];
     const t = await probeMp4(file).catch(() => null);
     if (t && 'VideoDecoder' in self) {
-      const cfg = { codec: t.codec, codedWidth: t.cw, codedHeight: t.ch, hardwareAcceleration: 'no-preference' };
+      const cfg = { codec: t.codec, codedWidth: t.cw, codedHeight: t.ch };
       if (t.desc) cfg.description = t.desc;
-      let ok = false; try { ok = (await VideoDecoder.isConfigSupported(cfg)).supported; } catch { ok = false; }
-      if (ok) { v.mode = 'webcodecs'; v.t = t; v.cfg = cfg; v.initFromTrack(); return v; }
+      // The processor's decoder comes first: its frames can always be read exactly. The graphics
+      // card's decoder (the only one for HEVC) may keep its frames to itself; see neutralTags.
+      const hevc = /^hvc1|^hev1/.test(t.codec), flat = hevc && t.desc ? neutralTags(t.desc) : null;
+      const tries = [{ ...cfg, hardwareAcceleration: 'prefer-software' }];
+      if (hevc) tries.push({ ...cfg, ...(flat ? { description: flat } : {}), colorSpace: { primaries: 'bt709', transfer: 'iec61966-2-1', matrix: 'smpte170m', fullRange: false } });
+      tries.push({ ...cfg, hardwareAcceleration: 'no-preference' });
+      const cfgs = [];
+      for (const c of tries) { try { if ((await VideoDecoder.isConfigSupported(c)).supported) cfgs.push(c); } catch { /* not supported */ } }
+      if (cfgs.length) { v.mode = 'webcodecs'; v.t = t; v.cfgs = cfgs; v.cfg = cfgs[0]; v.initFromTrack(); return v; }
       v.notes.push('this browser cannot decode ' + t.codec + ' directly');
     }
     await v.initElement(); return v;
@@ -222,7 +266,7 @@ export class Video {
   }
   async toBgr(frame) {
     const p = await framePlanes(frame);
-    if (!p) { this.exact = false; if (!this.notes.includes('high bit-depth video: colours approximated')) this.notes.push('high bit-depth video: colours approximated'); return rotateBgr(await frameBgrApprox(frame, this.srcW, this.srcH), this.srcW, this.srcH, this.rot); }
+    if (!p) { this.exact = false; if (!this.notes.includes(APPROX)) this.notes.push(APPROX); return rotateBgr(await frameBgrApprox(frame, this.srcW, this.srcH), this.srcW, this.srcH, this.rot); }
     // full range only through the H.264 pixel format (HEVC frames are converted as limited range)
     const full = !!(frame.colorSpace && frame.colorSpace.fullRange) && !this.isHevc;
     return rotateBgr(yuvToBgr(p.pl, p.W, p.H, full), p.W, p.H, this.rot);
@@ -236,7 +280,25 @@ export class Video {
   }
   async *all() { yield* this.read([...Array(this.N).keys()]); }
 
+  // If a decoder fails part-way, the next one that supports the video carries on from there.
   async *decodeFrames(want) {
+    let left = want;
+    for (;;) {
+      const done = new Set(); let err = null;
+      const it = this.decodeWith(left);
+      try {
+        for (;;) {
+          let r; try { r = await it.next(); } catch (e) { err = e; break; }
+          if (r.done) return;
+          done.add(r.value.f); yield r.value;
+        }
+      } finally { if (!err) await it.return(); }
+      const next = this.cfgs[this.cfgs.indexOf(this.cfg) + 1]; if (!next) throw err;
+      console.warn('video decoder failed, trying the next one', err);
+      this.cfg = next; left = left.filter((f) => !done.has(f));
+    }
+  }
+  async *decodeWith(want) {
     const t = this.t, wanted = new Set(want), self = this;
     const keyBefore = (s) => { while (s > 0 && !t.key[s]) s--; return s; };
     // samples to decode, as runs [keyframe .. last wanted sample] in decode order; a frame's
